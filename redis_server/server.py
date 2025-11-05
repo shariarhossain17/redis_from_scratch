@@ -11,7 +11,6 @@ class RedisServer:
         self.clients={}
         
     
-
     def start(self):
         self.server_socket=socket.socket(socket.AF_INET,socket.SOCK_STREAM)
         self.server_socket.setsockopt(socket.SOL_SOCKET,socket.SO_REUSEADDR,1)
@@ -55,14 +54,34 @@ class RedisServer:
             if not data:
                 self._disconnect_client(client)
                 return
-            else:
-                print("got dta")
+            self.clients[client]["buffer"]+=data
+            self._process_buffer(client)
         except ConnectionError:
             self._disconnect_client(client)
         except Exception as e:
             print(f"error from handle client{e}")
        
      
+    def _process_buffer(self,client):
+        buffer=self.clients[client]["buffer"]
+        while b"\n" in buffer:
+            command,buffer=buffer.split(b"\n",1)
+            if command:
+                try:
+                    response=self._process_command(command.decode("utf-8"))
+                    client.send(response)
+                except Exception as e:
+                    print(f"error processing command {e}")
+                    error_response=f"-ERR {str(e)}\r\n".encode()
+                    client.send(error_response)
+        self.clients[client]["buffer"]=buffer
+
+    def _process_command(self,command_line):
+        parts=command_line.strip().split()
+        if not parts:
+            return b"-ERR empty command"
+    
+
 
     def _disconnect_client(self,client):
         try:
