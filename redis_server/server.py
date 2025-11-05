@@ -33,7 +33,7 @@ class RedisServer:
                     if sock is self.server_socket:
                         self._accept_client()
                     else:
-                        print("from else")
+                        self._handle_client(sock)
 
             except KeyboardInterrupt:
                 break
@@ -48,6 +48,39 @@ class RedisServer:
             print(f"client connected from:{addr}")
         except Exception as e:
             print(f"client accepting error:{e}")
+    
+    def _handle_client(self,client):
+        try:
+            data=client.recv(4096)
+            if not data:
+                self._disconnect_client(client)
+                return
+            else:
+                print("got dta")
+        except ConnectionError:
+            self._disconnect_client(client)
+        except Exception as e:
+            print(f"error from handle client{e}")
+       
+     
+
+    def _disconnect_client(self,client):
+        try:
+            addr=self.clients.get(client,{}).get("addr","unknown")
+            print(f"client {addr} disconnected")
+            self.clients.pop(client,None)
+        except Exception as e:
+            print(f"err disconnect client {e}")
+
+    def stop(self):
+        self.running=False
+        for client in list(self.clients.keys()):
+            self._disconnect_client(client)
+        
+        if self.server_socket:
+            self.server_socket.close()
+        print("server stopped")
+
 
     
 
