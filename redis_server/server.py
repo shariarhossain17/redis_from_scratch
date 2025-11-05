@@ -1,6 +1,9 @@
 import select
 import socket
 
+from .command import CommandHandler
+from .storage import DataStore
+
 
 class RedisServer:
     def __init__(self,host="localhost",port=6379):
@@ -9,6 +12,8 @@ class RedisServer:
         self.server_socket=None
         self.running=False
         self.clients={}
+        self.storage=DataStore()
+        self.commandHandler=CommandHandler(self.storage)
         
     
     def start(self):
@@ -80,6 +85,9 @@ class RedisServer:
         parts=command_line.strip().split()
         if not parts:
             return b"-ERR empty command"
+        
+        return self.commandHandler.execute(parts[0],*parts[1:])
+        
     
 
 
